@@ -8,8 +8,8 @@
 #include <string.h>
 #include<raylib.h>
 
-#define X 250
-#define Y 250
+#define X 600
+#define Y 600
 #define POS(x, y) ((y)*X + (x))
 
 #define REALLOC_PLUS 100
@@ -215,6 +215,30 @@ BotAction_t botAct(BotColor_t self_color,
 		   int id,
 		   uint phase,
 		   uint srreg) {
+  Mask_t masks[4];
+  masks[0] = front_mask;
+  masks[1] = right_mask;
+  masks[2] = back_mask;
+  masks[3] = left_mask;
+
+  Dir_t dirs[4];
+  dirs[0] = front_dir;
+  dirs[1] = right_dir;
+  dirs[2] = back_dir;
+  dirs[3] = left_dir;
+
+  BotState_t states[4];
+  states[0] = front_state;
+  states[1] = right_state;
+  states[2] = back_state;
+  states[3] = left_state;
+
+  BotColor_t colors[4];
+  colors[0] = front_color;
+  colors[1] = right_color;
+  colors[2] = back_color;
+  colors[3] = left_color;
+  
   BotAction_t ret;
   ret.color = self_color;
   ret.dir_mark = current_dir;
@@ -231,10 +255,17 @@ BotAction_t botAct(BotColor_t self_color,
   //printf("CURRENT MASK %i\n", current_mask);
   ret.mask_mark = current_mask | 1;
   if(current_mask == MASK_EMPTY) {
-    //printf("JEW %s\n", botColorStr(self_color));
+    //printf("YAHOO %s\n", botColorStr(self_color));
     ret.dir_mark = colorDirValue(self_color);
   }
 
+  // printf("back %s %s\n", botColorStr(back_color), botColorStr(dirColorValue(dirReverse(BACK))));
+  for(Dir_t offset = 0; offset < 4; offset++) {
+    if(colors[offset] == dirColorValue(dirReverse(offset))) {
+      work_left = false;
+    }
+  }
+  
   // This must be done after marking
   if(work_left) {
     ret.work = true;
@@ -256,24 +287,6 @@ BotAction_t botAct(BotColor_t self_color,
   /* 	 right_mask, */
   /* 	 left_mask); */
 
-  Mask_t masks[4];
-  masks[0] = front_mask;
-  masks[1] = right_mask;
-  masks[2] = back_mask;
-  masks[3] = left_mask;
-
-  Dir_t dirs[4];
-  dirs[0] = front_dir;
-  dirs[1] = right_dir;
-  dirs[2] = back_dir;
-  dirs[3] = left_dir;
-
-  BotState_t states[4];
-  states[0] = front_state;
-  states[1] = right_state;
-  states[2] = back_state;
-  states[3] = left_state;
-  
   if(phase == 0) {
     //printf("NIGGER\n");
     switch(self_state) {
@@ -339,7 +352,7 @@ BotAction_t botAct(BotColor_t self_color,
       } else {
 
 	// printf("%i\n", states[dirReverse(ret.dir_mark)]);
-	// printf("JEW: %s\n", botStateStr(states[dirReverse(ret.dir_mark)]));
+	// printf("YAHOO: %s\n", botStateStr(states[dirReverse(ret.dir_mark)]));
 	if (states[dirReverse(ret.dir_mark)] == TERMINATE) {
 	  ret.state = TERMINATE;
 	}
@@ -354,7 +367,7 @@ BotAction_t botAct(BotColor_t self_color,
   } else {
     // printf("NAGGER\n");
     // Priority: FRONT RIGHT BACK LEFT
-    ret.color = BOT_NOCOLOR;
+    // ret.color = BOT_NOCOLOR;
     switch(self_color) {
     case BOT_INTEND_FRONT:
       //   1
@@ -442,15 +455,20 @@ size_t addBot(Bot_t bot) {
       // mem alloc failure 
       return -1;
     }
+
+    for(size_t i = bots_asize + 1; i < bots_size + REALLOC_PLUS; i++) {
+      new_bots[i].exists = false;
+    }
+    
     bots = new_bots;
     bots_asize = bots_asize + REALLOC_PLUS;
     bots[bots_size] = bot;
     bots[bots_size].exists = true;
+    
+    map[POS(bot.x, bot.y)].bot_id = bots_size;
+    other_map[POS(bot.x, bot.y)].bot_id = bots_size;
+
     bots_size += 1;
-    
-    map[POS(bot.x, bot.y)].bot_id = bots_size - 1;
-    other_map[POS(bot.x, bot.y)].bot_id = bots_size - 1;
-    
     return bots_size - 1;
   }
   for(size_t i = 0; i < bots_asize; i++) {
@@ -492,6 +510,41 @@ BotColor_t cellBotColor(Cell_t cell) {
   return bots[cell.bot_id].color;
 }
 
+void removePathExaustion(int x, int y) {
+  while(map[POS(x, y)].dir_mark != WAIT) {
+    map[POS(x, y)].mask_mark = map[POS(x, y)].mask_mark & 1;
+    other_map[POS(x, y)].mask_mark = other_map[POS(x, y)].mask_mark & 1;
+    switch(dirReverse(map[POS(x, y)].dir_mark)) {
+    case WAIT:
+      assert(false);
+    case FRONT:
+      y += 1;
+      break;
+    case BACK:
+      y -= 1;
+      break;
+    case RIGHT:
+      x += 1;
+      break;
+    case LEFT:
+      x -= 1;
+      break;
+    }
+  }
+}
+
+void removeWall(int x, int y) {
+  map[POS(x, y)].mask_mark = MASK_EMPTY;
+  other_map[POS(x, y)].mask_mark = MASK_EMPTY;
+  for(int dx = -1; dx < 2; dx++) {
+    for(int dy = -1; dy < 2; dy++) {
+      if(0 <= x + dx && x + dx < X && 0 <= y + dy && y + dy < Y) {
+	removePathExaustion(x + dx, y + dy);
+      } 
+    }
+  }
+}
+
 typedef enum DisplayMode {
   MaskMode,
   DirMode,
@@ -520,21 +573,22 @@ int main(void) {
       if((x % 11 == 6 || x % 11 == 5 || x % 11 == 7) &&
 	 (y % 11 == 6 || y % 11 == 5 || y % 11 == 7)) {
 	map[POS(x, y)].mask_mark = MASK_BARIER;
-	map[POS(x, y)].dir_mark = WAIT;
 	other_map[POS(x, y)].mask_mark = MASK_BARIER;
-	other_map[POS(x, y)].dir_mark = WAIT;
       }
     }
   }
 
   for(int x = X/3; x < X*2/3; x++) {
     for(int y = Y/3; y < Y*2/3; y++) {
-      map[POS(x, y)].mask_mark = MASK_BARIER;
-      map[POS(x, y)].dir_mark = WAIT;
-      other_map[POS(x, y)].mask_mark = MASK_BARIER;
-      other_map[POS(x, y)].dir_mark = WAIT;
+      if (x == X/3 || x == X*2/3 - 1 || y == Y/3 || y == Y*2/3 - 1) {
+        map[POS(x, y)].mask_mark = MASK_BARIER;
+        other_map[POS(x, y)].mask_mark = MASK_BARIER;
+      }
     }
   }
+
+  /* map[POS(X/2, Y/3)].mask_mark = MASK_EMPTY; */
+  /* other_map[POS(X/2, Y/3)].mask_mark = MASK_EMPTY; */
   
   Bot_t default_bot;
   default_bot.exists = true;
@@ -545,7 +599,7 @@ int main(void) {
   default_bot.orientation = RIGHT;
   default_bot.working = false;
   addBot(default_bot);
-
+  
   // Graphic Setup
   const int texture_width = 800;
   const int texture_height = 800;
@@ -569,6 +623,7 @@ int main(void) {
   bool IsKeyDown_KEY_T_PREVIOUS = false;
   bool pause = true;
   bool bots_transparent = false;
+  bool terminated_printed = false;
   
   SetTargetFPS(60);
 
@@ -579,6 +634,7 @@ int main(void) {
   
   float logic_time_elapsed = 0;
   float logic_per_second = 100;
+  float zoom = 1;
 
   int screen_width = GetScreenWidth();
   int screen_height = GetScreenHeight();
@@ -590,9 +646,9 @@ int main(void) {
     if(IsWindowResized()) {
       int new_screen_width = GetScreenWidth();
       int new_screen_height = GetScreenHeight();
-
-      origin.x += -(new_screen_width - screen_width)/2;
-      origin.y += -(new_screen_height - screen_height)/2;
+      
+      //origin.x += (screen_width - new_screen_width)/2;
+      //origin.y += (screen_height - new_screen_height)/2;
 
       screen_width = new_screen_width;
       screen_height = new_screen_height;
@@ -605,6 +661,7 @@ int main(void) {
     if(IsKeyDown(KEY_D)) {origin.x += texture_width*delta;}
     
     if(IsKeyDown(KEY_EQUAL)) {
+      zoom *= powf(2, delta);
       origin.x *= powf(2, delta);
       origin.y *= powf(2, delta);
       dst_rect.x *= powf(2, delta);
@@ -614,6 +671,7 @@ int main(void) {
     }
     
     if(IsKeyDown(KEY_MINUS)) {
+      zoom *= powf(2, -delta);
       origin.x *= powf(2, -delta);
       origin.y *= powf(2, -delta);
       dst_rect.x *= powf(2, -delta);
@@ -628,6 +686,15 @@ int main(void) {
     if(IsKeyDown(KEY_FOUR))    {display_mode = WorkLeftMode;}
     if(IsKeyDown(KEY_FIVE))    {display_mode = BotMode;}
 
+    if(IsKeyDown(KEY_R)) {
+      removeWall(X/2, Y/3);
+      for(size_t id = 0; id < bots_asize; id++) {
+	if(bots[id].exists) {
+	  bots[id].state = EXPLORE;
+	}
+      }
+    }
+    
     if(IsKeyDown(KEY_P) && !IsKeyDown_KEY_P_PREVIOUS) {
       logic_time_elapsed = 1/logic_per_second;
       pause = !pause;
@@ -677,6 +744,10 @@ int main(void) {
 
     // Logic
     for(int logic_i = 0; logic_i < do_logic; logic_i++) {
+      /* if(map[POS(default_bot.x, default_bot.y)].bot_id == -1) { */
+      /* 	addBot(default_bot); */
+      /* } */
+      
       for(size_t id = 0; id < bots_asize; id++) {
 	if(bots[id].exists) {
 	  BotColor_t front_color;
@@ -807,7 +878,7 @@ int main(void) {
 
 	  // WORK
 	  if(bots[id].working) {
-	    other_map[POS(bots[id].x, bots[id].y)].work_left -= 0.01;
+	    other_map[POS(bots[id].x, bots[id].y)].work_left -= 0.1;
 	    if (other_map[POS(bots[id].x, bots[id].y)].work_left <= 0) {
 	      other_map[POS(bots[id].x, bots[id].y)].work_left = 0;
 	    }
@@ -927,9 +998,10 @@ int main(void) {
       }
 
       // Swap maps in order to simulate synchronicity
-      memcpy(map, other_map, X * Y * sizeof(Cell_t));
-
-      if(terminated == bots_size) {
+      memcpy(map, other_map, X * Y * sizeof(Cell_t)); 
+      
+      if(terminated == bots_size && !terminated_printed) {
+	terminated_printed = true;
 	printf("TOTAL: %i\n", total_logic_cycles);
       } else {
 	total_logic_cycles += 1;
@@ -1104,6 +1176,9 @@ int main(void) {
       mode_text = "Bot Mode";
       break;
     }
+
+    DrawLine(screen_width/2, 0, screen_width/2, screen_height, WHITE);
+    DrawLine(0, screen_height/2, screen_width, screen_height/2, WHITE);
     
     Vector2 text_size;
     text_size = MeasureTextEx(GetFontDefault(), mode_text, 20, 1.0f);

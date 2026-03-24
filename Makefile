@@ -1,4 +1,4 @@
-CFLAGS := $(shell pkg-config --cflags --libs raylib) -lm -O0 -g
+CFLAGS := $(shell pkg-config --cflags --libs raylib) -lm -O3
 
 run: main
 	./main

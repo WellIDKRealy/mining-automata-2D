@@ -1,0 +1,28 @@
+2566 4 random 25x25
+
+238898 4 detrministic exp random choice 250x250 structure
+226640 4 random exp deterministic choice 250x250 structure
+242054 4 random exp random choice 250x250 structure
+235742 4 deterministic exp deterministic choice 250x250 structure
+
+
+
+270204 4 random exp deterministic choice 250x250 grid
+269772 4 random exp random choice 250x250 grid
+253122 4 deterministic exp random choice 250x250 grid
+252360 4 deterministic exp deterministic choice 250x250 grid
+
+107952 16 random exp deterministic choice 250x250 grid
+108628 16 random exp random choice 250x250 grid
+71002 16 deterministic exp random choice 250x250 grid
+70588 16 deterministic exp deterministic choice 250x250 grid
+
+
+TOTAL: 73518 det det
+TOTAL: 76762 rand det
+TOTAL: 85070 rand rand
+
+
+TOTAL: 55894
+
+TOTAL: 391144
