@@ -1,3 +1,7 @@
+# VIDEO
+
+https://github.com/user-attachments/assets/7a640a19-97fd-4c29-8d52-f4f23a4d33ad
+
 # Mining Automata Simulator 2
 
 **Symulator roju autonomicznych koparek 2D**  
